@@ -1,0 +1,29 @@
+model: "./base_model_4bit"
+train: true
+fine_tune_type: lora
+optimizer: adamw
+
+data: "./data"
+seed: 42
+mask_prompt: true
+
+num_layers: 16
+batch_size: 2
+grad_accumulation_steps: 2
+iters: 600
+val_batches: 25
+learning_rate: 2e-5
+
+steps_per_report: 10
+steps_per_eval: 100
+save_every: 100
+adapter_path: "./adapters"
+
+test: false
+max_seq_length: 2048
+grad_checkpoint: true
+
+lora_parameters:
+  rank: 16
+  scale: 32.0
+  dropout: 0.05
