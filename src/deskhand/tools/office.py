@@ -29,7 +29,8 @@ from pydantic import BaseModel, Field
 from ..registry import Context, ToolError, tool
 from .files import find_file, launch, new_file
 
-INK, ACCENT, TINT = "1B2A41", "1F5FA8", "EAF1F9"
+INK, ACCENT, TINT = "1B2A41", "1F5FA8", "EEF3F9"
+FONT = "Arial"  # present on every Mac and PC, so files look the same for whoever receives them
 OPEN = Annotated[bool, Field(description="Open the file when finished")]
 
 # ------------------------------------------------------------------ Word
@@ -57,15 +58,31 @@ def _word_table(doc, lines: list[str]) -> None:
     rows = [r for r in rows if not all(re.fullmatch(r":?-{2,}:?", c) for c in r)]
     if not rows:
         return
-    table = doc.add_table(rows=len(rows), cols=max(map(len, rows)), style="Table Grid")
+    table = doc.add_table(rows=len(rows), cols=max(map(len, rows)))
+    margins = OxmlElement("w:tblCellMar")
+    for side, width in (("top", 80), ("left", 120), ("bottom", 80), ("right", 120)):
+        edge = OxmlElement(f"w:{side}")
+        edge.set(qn("w:w"), str(width))
+        edge.set(qn("w:type"), "dxa")
+        margins.append(edge)
+    props = table._tbl.tblPr
+    look = props.find(qn("w:tblLook"))  # Word requires this element order
+    props.append(margins) if look is None else look.addprevious(margins)
     for i, row in enumerate(rows):
         for j, text in enumerate(row):
             cell = table.cell(i, j)
-            _runs(cell.paragraphs[0], text)
+            par = cell.paragraphs[0]
+            par.paragraph_format.space_after = Pt(0)
+            _runs(par, text)
+            body = [r[j] for r in rows[1:] if j < len(r) and r[j]]
+            if body and all(re.fullmatch(r"[$€£]?-?[\d,.]+%?", v) for v in body):
+                par.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             if i == 0:
                 _shade(cell, ACCENT)
-                for run in cell.paragraphs[0].runs:
+                for run in par.runs:
                     run.bold, run.font.color.rgb = True, RGBColor(255, 255, 255)
+            elif i % 2 == 0:
+                _shade(cell, TINT)
     doc.add_paragraph()
 
 
@@ -106,12 +123,15 @@ def create_word_document(
     """Write a formatted Microsoft Word document (.docx) and save it."""
     doc = Document()
     normal = doc.styles["Normal"]
-    normal.font.name, normal.font.size = "Aptos", Pt(11)
+    normal.font.name, normal.font.size = FONT, Pt(10.5)
     normal.paragraph_format.space_after, normal.paragraph_format.line_spacing = Pt(8), 1.15
-    for name, size, color in (("Title", 26, INK), ("Heading 1", 17, ACCENT), ("Heading 2", 14, ACCENT),
-                              ("Heading 3", 12, INK)):
+    for name in ("List Bullet", "List Number"):
+        doc.styles[name].paragraph_format.space_after = Pt(3)
+    for name, size, color in (("Title", 24, INK), ("Heading 1", 16, ACCENT), ("Heading 2", 13, ACCENT),
+                              ("Heading 3", 11, INK)):
         style = doc.styles[name]
-        style.font.name, style.font.size, style.font.color.rgb = "Aptos Display", Pt(size), RGBColor.from_string(color)
+        style.font.name, style.font.size, style.font.color.rgb = FONT, Pt(size), RGBColor.from_string(color)
+        style.paragraph_format.space_before, style.paragraph_format.space_after = Pt(14), Pt(5)
         fonts = style.element.get_or_add_rPr().find(qn("w:rFonts"))
         for attr in ("w:asciiTheme", "w:hAnsiTheme"):  # theme fonts would win over the name set above
             if fonts is not None and fonts.get(qn(attr)):
@@ -171,13 +191,13 @@ def _style_table(ws, headers: list[str], first: int, last: int) -> None:
     edge = Side(style="thin", color="D5DDE8")
     for c, header in enumerate(headers, 1):
         cell = ws.cell(first, c)
-        cell.font, cell.fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor=ACCENT)
+        cell.font, cell.fill = Font(FONT, 11, bold=True, color="FFFFFF"), PatternFill("solid", fgColor=ACCENT)
         cell.alignment = Alignment(vertical="center", wrap_text=True)
         values = [ws.cell(r, c).value for r in range(first + 1, last + 1)]
         fmt = _format_for(header, values)
         for r in range(first + 1, last + 1):
             body = ws.cell(r, c)
-            body.border = Border(bottom=edge)
+            body.border, body.font = Border(bottom=edge), Font(FONT, 11)
             if fmt:
                 body.number_format = fmt
         width = max([len(header) + 4, *(len(str(v)) + 2 for v in values if not str(v).startswith("="))])
@@ -219,13 +239,13 @@ def create_spreadsheet(
 
     cols = [c for c in range(1, len(headers) + 1) if numeric(c)]
     if total_row and rows:
-        ws.cell(last + 1, 1, "Total").font = Font(bold=True)
+        ws.cell(last + 1, 1, "Total").font = Font(FONT, 11, bold=True)
         for c in cols:
             if c == 1 or re.search(r"price|rate|%|percent|year|\bid\b|average", headers[c - 1].lower()):
                 continue  # adding up unit prices or years is meaningless
             letter = get_column_letter(c)
             cell = ws.cell(last + 1, c, f"=SUM({letter}2:{letter}{last})")
-            cell.font, cell.number_format = Font(bold=True), ws.cell(last, c).number_format
+            cell.font, cell.number_format = Font(FONT, 11, bold=True), ws.cell(last, c).number_format
             cell.border = Border(top=Side(style="medium", color=INK))
     series = [c for c in cols if c > 1]
     if chart != "none" and rows:
@@ -288,7 +308,7 @@ def update_spreadsheet(
             cell = ws.cell(at, c, clean_cell(value))
             if at > 2:
                 above = ws.cell(at - 1, c)
-                cell.number_format, cell.border = above.number_format, copy(above.border)
+                cell.number_format, cell.border, cell.font = above.number_format, copy(above.border), copy(above.font)
         if total:
             for c in range(1, ws.max_column + 1):
                 cell = ws.cell(at + 1, c)
@@ -323,7 +343,7 @@ def _set_text(par, text: str, size: int, color: str, bold=False) -> None:
         run = par.add_run()
         run.text = part[2:-2] if strong else part
         run.font.size, run.font.bold = PPt(size), bold or strong
-        run.font.name, run.font.color.rgb = "Aptos", PColor.from_string(color)
+        run.font.name, run.font.color.rgb = FONT, PColor.from_string(color)
 
 
 @tool(effect="create", toolset="office",

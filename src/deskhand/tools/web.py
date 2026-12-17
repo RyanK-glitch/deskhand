@@ -39,10 +39,15 @@ def web_search(query: str, ctx: Context,
     """Search the web."""
     from ddgs import DDGS
     from ddgs.exceptions import DDGSException
-    try:
-        hits = DDGS(timeout=12).text(query, max_results=num_results)
-    except DDGSException as e:
-        raise ToolError(f"search failed: {str(e)[:120]}") from None
+    hits = []
+    for backend in ("bing", "google", "auto"):  # engines come and go, so fall through to the rest
+        try:
+            if hits := DDGS(timeout=10).text(query, max_results=num_results, backend=backend):
+                break
+        except DDGSException:
+            continue
+    if not hits:
+        raise ToolError("the search engines returned nothing. Try different words.")
     results = [{"title": h["title"], "url": h["href"], "snippet": h["body"][:300]} for h in hits]
     ctx.known_urls.update(r["url"] for r in results)
     return {"results": results}

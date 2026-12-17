@@ -141,7 +141,7 @@ def open_world():
         class Search:
             def __init__(self, **k): ...
 
-            def text(self, q, max_results):
+            def text(self, q, max_results, backend):
                 w.searches.append(q)
                 return [{"title": "Global EV report 2026", "href": "https://ev-report.example/2026",
                          "body": "Electric cars made up 24 percent of new car sales in 2026."}]

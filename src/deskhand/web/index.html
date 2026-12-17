@@ -84,7 +84,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min
 .made { display: flex; align-items: center; gap: 12px; background: var(--paper); padding: 12px 16px; margin: 10px 0 14px;
   border-radius: 3px; width: fit-content; max-width: 100%; box-shadow: 0 1px 0 var(--line), 0 5px 12px -7px rgb(10 40 30 / .4); }
 .made:hover b { text-decoration: underline; }
-.made span { color: var(--ink-soft); font-size: 13px; display: block; }
+.made div span { color: var(--ink-soft); font-size: 13px; display: block; }
 .sheet { flex: none; width: 28px; height: 35px; border-radius: 2px; background: var(--tone); color: var(--paper); display: grid;
   place-items: center; font: 600 15px var(--slab); clip-path: polygon(0 0, 70% 0, 100% 24%, 100% 100%, 0 100%); }
 
@@ -101,6 +101,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min
 .slip .yes { background: var(--pad-ink); color: var(--pad); }
 .slip .no:hover { background: rgb(0 0 0 / .08); }
 .slip :focus-visible { outline-color: var(--margin); }
+.slip h2:focus { outline: 0; }
 
 /* composer */
 .composer { padding: 0 28px 22px; }
@@ -109,7 +110,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min
 .box:focus-within { border-color: var(--go); box-shadow: 0 0 0 1px var(--go); }
 .box textarea { flex: 1; min-width: 0; border: 0; background: none; color: inherit; font: inherit; resize: none; padding: 7px 8px;
   max-height: 200px; outline: 0; }
-.box textarea::placeholder { color: var(--ink-soft); opacity: 1; }
+.box textarea::placeholder { color: var(--ink-soft); opacity: 1; white-space: nowrap; }
 .box button { padding: 7px 14px; border-radius: 4px; font-weight: 600; flex: none; }
 .attach { color: var(--ink-soft); }
 .attach:hover { background: var(--desk); }
@@ -276,11 +277,11 @@ function addStep(tool, args, busy) {
 }
 function endStep(d, ok, result) {
   follow(() => {
-    d.classList.remove("busy"); d.classList.toggle("bad", !ok);
-    d.querySelector(".mark").textContent = ok ? "✓" : "✕";
-    const short = String(result.error || "").split(/[.;\n]/)[0];
+    const short = String(result.error || "").split(/[;\n]|\. /)[0], no = /^the user declined/.test(short);
+    d.classList.remove("busy"); d.classList.toggle("bad", !ok && !no);
+    d.querySelector(".mark").textContent = ok ? "✓" : no ? "–" : "✕";
     d.querySelector(".label").textContent = ok ? words(d.tool, d.args)[1]
-      : /^the user declined/.test(short) ? "You said no" : `${words(d.tool, d.args)[0]} failed: ${short}`;
+      : no ? "Not done, because you said no" : `${words(d.tool, d.args)[0]} failed: ${short}`;
     d.querySelector("pre").textContent = `Asked for\n${JSON.stringify(d.args, null, 1)}\n\nGot back\n${JSON.stringify(result, null, 1)}`;
   });
   if (ok && result.path && /^(create_(word|spread|pres)|update_spread)/.test(d.tool)) {
@@ -299,7 +300,9 @@ function slip(e) {
     catch (err) { note(err.message); y.disabled = n.disabled = false; }
   };
   y.onclick = answer(true); n.onclick = answer(false);
-  act.append(y, n); s.append(h, el("p", "why", e.reason), el("div", "what", e.preview), act);
+  act.append(y, n);
+  // Sending or changing explains itself. Anything else says why it stopped to ask.
+  s.append(h, el("p", "why", /^This sends, changes/.test(e.reason) ? "Check it before it goes ahead." : e.reason), el("div", "what", e.preview), act);
   add(s); s.scrollIntoView({ block: "nearest" });
   h.focus(); // the heading, not the button, so a stray Enter cannot approve anything
   return s;
