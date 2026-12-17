@@ -1,0 +1,865 @@
+{
+ "suite": "seen",
+ "name": "lora-r4",
+ "adapter": "adapters",
+ "seconds": 751,
+ "stats": {
+  "single call": {
+   "n": 81,
+   "bad_json": 0,
+   "decision": 80,
+   "tool": 80,
+   "exact": 49
+  },
+  "ALL": {
+   "n": 200,
+   "bad_json": 0,
+   "decision": 196,
+   "tool": 195,
+   "exact": 151
+  },
+  "no call needed": {
+   "n": 39,
+   "bad_json": 0,
+   "decision": 36,
+   "tool": 36,
+   "exact": 36
+  },
+  "answer after tool result": {
+   "n": 50,
+   "bad_json": 0,
+   "decision": 50,
+   "tool": 50,
+   "exact": 50
+  },
+  "parallel calls": {
+   "n": 25,
+   "bad_json": 0,
+   "decision": 25,
+   "tool": 24,
+   "exact": 16
+  },
+  "single call (chained)": {
+   "n": 5,
+   "bad_json": 0,
+   "decision": 5,
+   "tool": 5,
+   "exact": 0
+  }
+ },
+ "failures": [
+  {
+   "i": 5,
+   "kind": "single call",
+   "last": "Can you look in the beauty section for a moisturizer for dry skin?",
+   "expected": [
+    [
+     "search_products",
+     {
+      "query": "moisturizer for dry skin",
+      "category": "beauty"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"search_products\", \"arguments\": {\"query\": \"moisturizer dry skin\", \"category\": \"beauty\"}}\n</tool_call>"
+  },
+  {
+   "i": 13,
+   "kind": "parallel calls",
+   "last": "How many products do we have, and how many users are from Canada?",
+   "expected": [
+    [
+     "query_database",
+     {
+      "sql": "SELECT COUNT(*) AS total_products FROM products;"
+     }
+    ],
+    [
+     "query_database",
+     {
+      "sql": "SELECT COUNT(*) AS canada_users FROM users WHERE country = 'Canada';"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"query_database\", \"arguments\": {\"sql\": \"SELECT COUNT(*) AS product_count FROM products;\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"query_database\", \"arguments\": {\"sql\": \"SELECT COUNT(*) AS canadian_users FROM users WHERE country = 'Canada';\"}}\n</tool_call>"
+  },
+  {
+   "i": 14,
+   "kind": "parallel calls",
+   "last": "Look up flights from Lima to Cusco on Dec 8 and hotels in Cusco Dec 8-11",
+   "expected": [
+    [
+     "search_flights",
+     {
+      "origin": "LIM",
+      "destination": "CUZ",
+      "departure_date": "2026-12-08"
+     }
+    ],
+    [
+     "search_hotels",
+     {
+      "city": "Cusco",
+      "check_in": "2026-12-08",
+      "check_out": "2026-12-11"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"search_flights\", \"arguments\": {\"origin\": \"LIM\", \"destination\": \"Cusco\", \"departure_date\": \"2026-12-08\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"search_hotels\", \"arguments\": {\"city\": \"Cusco\", \"check_in\": \"2026-12-08\", \"check_out\": \"2026-12-11\"}}\n</tool_call>"
+  },
+  {
+   "i": 18,
+   "kind": "single call",
+   "last": "Set up a 1h interview with candidate m.rossi@example.com on Thursday at 11, location Zoom",
+   "expected": [
+    [
+     "create_calendar_event",
+     {
+      "title": "Interview with M. Rossi",
+      "start_time": "2027-02-11T11:00:00",
+      "duration_minutes": 60,
+      "attendees": [
+       "m.rossi@example.com"
+      ],
+      "location": "Zoom"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"create_calendar_event\", \"arguments\": {\"title\": \"1-hour interview with M. Rossi\", \"start_time\": \"2027-02-11T11:00:00\", \"duration_minutes\": 60, \"location\": \"Zoom\"}}\n</tool_call>"
+  },
+  {
+   "i": 19,
+   "kind": "single call (chained)",
+   "last": "{\"order_id\": \"ORD-60778\", \"status\": \"delayed\", \"carrier\": \"USPS\", \"tracking_number\": \"9400111899561234987650\", \"original_estimated_delivery\": \"2026-11-17\", \"estimated_delivery\": \"2026-11-23\", \"reason\": \"Package missed scheduled transfer at regional facility\"}",
+   "expected": [
+    [
+     "create_support_ticket",
+     {
+      "title": "Delayed delivery for order ORD-60778",
+      "description": "Order ORD-60778 (USPS 9400111899561234987650) is delayed: the package missed a scheduled transfer at a regional facility. Original estimated delivery was 2026-11-17; new estimate is 2026-11-23.",
+      "severity": "medium",
+      "order_id": "ORD-60778"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"create_support_ticket\", \"arguments\": {\"title\": \"Delayed delivery ORD-60778\", \"description\": \"Order ORD-60778 is delayed with USPS tracking number 9400111899561234987650. Original estimated delivery was November 17, 2026, but it now shows November 23. The package missed the regional transfer.\", \"severity\": \"medium\", \"order_id\": \"ORD-60778\"}}\n</tool_call>"
+  },
+  {
+   "i": 20,
+   "kind": "single call",
+   "last": "Two items at 45 and 37.50, plus 8% sales tax. Total?",
+   "expected": [
+    [
+     "calculate",
+     {
+      "expression": "(45 + 37.50) * 1.08"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"calculate\", \"arguments\": {\"expression\": \"45 + 37.50 + (45 + 37.50) * 0.08\"}}\n</tool_call>"
+  },
+  {
+   "i": 28,
+   "kind": "no call needed",
+   "last": "Which product sold the most units last month?",
+   "expected": [],
+   "got": "<tool_call>\n{\"name\": \"query_database\", \"arguments\": {\"sql\": \"SELECT products.id, products.name, SUM(orders.id) AS units_sold FROM orders JOIN products ON orders.id = products.id WHERE orders.created_at >= CURRENT_DATE - INTERVAL '30 days' GROUP BY products.id, products.name ORDER BY units_sold DESC LIMIT 1;\"}}\n</tool_call>"
+  },
+  {
+   "i": 35,
+   "kind": "single call",
+   "last": "driving route Zurich to Milan",
+   "expected": [
+    [
+     "get_directions",
+     {
+      "origin": "Zurich, Switzerland",
+      "destination": "Milan, Italy",
+      "mode": "driving"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"get_directions\", \"arguments\": {\"origin\": \"Zürich, Switzerland\", \"destination\": \"Milan, Italy\", \"mode\": \"driving\"}}\n</tool_call>"
+  },
+  {
+   "i": 36,
+   "kind": "single call",
+   "last": "Off to Edinburgh for a long weekend. Can I get a 4-day forecast?",
+   "expected": [
+    [
+     "get_weather_forecast",
+     {
+      "location": "Edinburgh, UK",
+      "days": 4
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"location\": \"Edinburgh, Scotland\", \"days\": 4}}\n</tool_call>"
+  },
+  {
+   "i": 43,
+   "kind": "no call needed",
+   "last": "open the garage door, I'm pulling in",
+   "expected": [],
+   "got": "<tool_call>\n{\"name\": \"open_door\", \"arguments\": {\"door\": \"garage\"}}\n</tool_call>"
+  },
+  {
+   "i": 45,
+   "kind": "single call",
+   "last": "Need a board game for family night, under $35, top rated please",
+   "expected": [
+    [
+     "search_products",
+     {
+      "query": "family board game",
+      "max_price": 35,
+      "sort_by": "rating"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"search_products\", \"arguments\": {\"query\": \"board game\", \"max_price\": 35, \"sort_by\": \"rating\"}}\n</tool_call>"
+  },
+  {
+   "i": 55,
+   "kind": "single call",
+   "last": "what's 2 to the power of 32",
+   "expected": [
+    [
+     "calculate",
+     {
+      "expression": "2**32"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"calculate\", \"arguments\": {\"expression\": \"2 ** 32\"}}\n</tool_call>"
+  },
+  {
+   "i": 56,
+   "kind": "single call",
+   "last": "We need a room in Hanoi from next Monday for 5 nights, 2 of us.",
+   "expected": [
+    [
+     "search_hotels",
+     {
+      "city": "Hanoi",
+      "check_in": "2026-11-09",
+      "check_out": "2026-11-14",
+      "guests": 2
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"search_hotels\", \"arguments\": {\"city\": \"Hanoi\", \"check_in\": \"2026-11-12\", \"check_out\": \"2026-11-17\", \"guests\": 2}}\n</tool_call>"
+  },
+  {
+   "i": 62,
+   "kind": "single call",
+   "last": "dm @aisha.k: can u send me the figma link for the onboarding flow?",
+   "expected": [
+    [
+     "send_slack_message",
+     {
+      "channel": "@aisha.k",
+      "message": "Can you send me the Figma link for the onboarding flow?"
+     }
+    ]
+   ],
+   "got": "I don't have access to your DMs or your files, so I can't send you the Figma link. I can send it to someone else (for example a contact you have saved) or set a reminder to send it to you at a specific time. Want that? Give me the message you want sent and the time at which you want it reminded."
+  },
+  {
+   "i": 65,
+   "kind": "single call",
+   "last": "remind me in 3 hours to move my parking",
+   "expected": [
+    [
+     "set_reminder",
+     {
+      "message": "Move your car (parking)",
+      "remind_at": "2026-11-16T12:20:00"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"set_reminder\", \"arguments\": {\"message\": \"Move your parking\", \"remind_at\": \"2026-11-19T12:20:00\"}}\n</tool_call>"
+  },
+  {
+   "i": 67,
+   "kind": "single call (chained)",
+   "last": "{\"location\": \"Denver, CO, USA\", \"unit\": \"celsius\", \"forecast\": [{\"date\": \"2026-11-18\", \"high\": 12, \"low\": -1, \"condition\": \"Sunny\", \"precip_chance\": 0}, {\"date\": \"2026-11-19\", \"high\": 6, \"low\": -3, \"condition\": \"Cloudy\", \"precip_chance\": 20}, {\"date\": \"2026-11-20\", \"high\": -1, \"low\": -8, \"condition\"",
+   "expected": [
+    [
+     "create_task",
+     {
+      "title": "Put the snow tires on",
+      "due_date": "2026-11-19"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"create_task\", \"arguments\": {\"title\": \"Put snow tires on the car\", \"due_date\": \"2026-11-19\"}}\n</tool_call>"
+  },
+  {
+   "i": 87,
+   "kind": "single call",
+   "last": "Send an email to orders@example.com and cc accounts@example.com. Subject: Flour order. Ask them to deliver 20 bags of bread flour on Tuesday instead of Monday.",
+   "expected": [
+    [
+     "send_email",
+     {
+      "to": [
+       "orders@example.com"
+      ],
+      "cc": [
+       "accounts@example.com"
+      ],
+      "subject": "Flour order",
+      "body": "Hello,\n\nCould you please deliver our order of 20 bags of bread flour on Tuesday instead of Monday?\n\nThank you,"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"send_email\", \"arguments\": {\"to\": [\"orders@example.com\"], \"cc\": [\"accounts@example.com\"], \"subject\": \"Flour order\", \"body\": \"Hi,\\n\\nCould you deliver 20 bags of bread flour on Tuesday instead of Monday? Thanks.\\n\\nBest regards\"}}\n</tool_call>"
+  },
+  {
+   "i": 88,
+   "kind": "single call",
+   "last": "How long is the warranty on a Sonos Era 100? Can you look it up?",
+   "expected": [
+    [
+     "web_search",
+     {
+      "query": "Sonos Era 100 warranty length"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"web_search\", \"arguments\": {\"query\": \"Sonos Era 100 warranty period\"}}\n</tool_call>"
+  },
+  {
+   "i": 91,
+   "kind": "single call",
+   "last": "burgers near Times Square, open right now",
+   "expected": [
+    [
+     "find_restaurants",
+     {
+      "location": "Times Square, New York",
+      "cuisine": "burgers",
+      "open_now": true
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"find_restaurants\", \"arguments\": {\"location\": \"Times Square, NYC\", \"cuisine\": \"burger\", \"open_now\": true}}\n</tool_call>"
+  },
+  {
+   "i": 93,
+   "kind": "single call",
+   "last": "mexican food in Shoreditch? something cheap",
+   "expected": [
+    [
+     "find_restaurants",
+     {
+      "location": "Shoreditch, London",
+      "cuisine": "Mexican",
+      "price_range": "$"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"find_restaurants\", \"arguments\": {\"location\": \"Shoreditch\", \"cuisine\": \"Mexican\", \"price_range\": \"$\"}}\n</tool_call>"
+  },
+  {
+   "i": 94,
+   "kind": "parallel calls",
+   "last": "Open a high-severity ticket because the payroll app crashes on login for the finance team, and also check where ORD-14500 is.",
+   "expected": [
+    [
+     "create_support_ticket",
+     {
+      "title": "Payroll app crashes on login for finance team",
+      "description": "The payroll application crashes when finance team members try to log in, which blocks payroll work.",
+      "severity": "high"
+     }
+    ],
+    [
+     "track_order",
+     {
+      "order_id": "ORD-14500"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"create_support_ticket\", \"arguments\": {\"title\": \"Payroll app crashes on login for finance team\", \"description\": \"The payroll app crashes on login for the finance team. It prevents users from accessing their pay stubs and running payroll reports.\", \"severity\": \"high\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"track_order\", \"arguments\": {\"order_id\": \"ORD-14500\"}}\n</tool_call>"
+  },
+  {
+   "i": 100,
+   "kind": "parallel calls",
+   "last": "todo: update the onboarding doc (medium), review Q4 metrics (high, due friday), and book team offsite venue",
+   "expected": [
+    [
+     "create_task",
+     {
+      "title": "Update the onboarding doc",
+      "priority": "medium"
+     }
+    ],
+    [
+     "create_task",
+     {
+      "title": "Review Q4 metrics",
+      "due_date": "2027-02-12",
+      "priority": "high"
+     }
+    ],
+    [
+     "create_task",
+     {
+      "title": "Book team offsite venue"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"create_task\", \"arguments\": {\"title\": \"Update the onboarding doc\", \"due_date\": \"2027-02-11\", \"priority\": \"medium\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"create_task\", \"arguments\": {\"title\": \"Review Q4 metrics\", \"due_date\": \"2027-02-12\", \"priority\": \"high\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"create_task\", \"arguments\": {\"title\": \"Book team offsite venue\", \"due_date\": \"2027-02-12\"}}\n</tool_call>"
+  },
+  {
+   "i": 103,
+   "kind": "parallel calls",
+   "last": "remind me Wednesday at 10am to call the bank, and add a task 'cancel gym membership' due end of month",
+   "expected": [
+    [
+     "set_reminder",
+     {
+      "message": "Call the bank",
+      "remind_at": "2026-11-18T10:00:00"
+     }
+    ],
+    [
+     "create_task",
+     {
+      "title": "Cancel gym membership",
+      "due_date": "2026-11-30"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"set_reminder\", \"arguments\": {\"message\": \"Call the bank\", \"remind_at\": \"2026-11-24T10:00:00\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"create_task\", \"arguments\": {\"title\": \"Cancel gym membership\", \"due_date\": \"2026-11-30\"}}\n</tool_call>"
+  },
+  {
+   "i": 104,
+   "kind": "single call (chained)",
+   "last": "{\"hotels\": [{\"name\": \"Chiado Terrace Hotel\", \"price_per_night_usd\": 132, \"rating\": 9.1, \"address\": \"Rua Garrett 40, Lisbon\"}, {\"name\": \"Baixa Azulejo Guesthouse\", \"price_per_night_usd\": 79, \"rating\": 8.5, \"address\": \"Rua dos Fanqueiros 105, Lisbon\"}, {\"name\": \"Graça Viewpoint Suites\", \"price_per_nig",
+   "expected": [
+    [
+     "get_directions",
+     {
+      "origin": "Rua dos Fanqueiros 105, Lisbon",
+      "destination": "Praça do Comércio, Lisbon",
+      "mode": "walking"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"get_directions\", \"arguments\": {\"origin\": \"Baixa Azulejo Guesthouse, Rua dos Fanqueiros 105, Lisbon\", \"destination\": \"Praça do Comércio, Lisbon\", \"mode\": \"walking\"}}\n</tool_call>"
+  },
+  {
+   "i": 108,
+   "kind": "single call",
+   "last": "DXB → BOM friday, business",
+   "expected": [
+    [
+     "search_flights",
+     {
+      "origin": "DXB",
+      "destination": "BOM",
+      "departure_date": "2026-12-04",
+      "cabin_class": "business"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"search_flights\", \"arguments\": {\"origin\": \"DXB\", \"destination\": \"BOM\", \"departure_date\": \"2026-11-26\", \"cabin_class\": \"business\"}}\n</tool_call>"
+  },
+  {
+   "i": 109,
+   "kind": "single call",
+   "last": "Order ORD-31277 came without the charger cable. Can you open a ticket? Medium severity is fine.",
+   "expected": [
+    [
+     "create_support_ticket",
+     {
+      "title": "Missing charger cable in order ORD-31277",
+      "description": "Customer reports that order ORD-31277 was delivered without the charger cable. Requests the missing cable be sent.",
+      "severity": "medium",
+      "order_id": "ORD-31277"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"create_support_ticket\", \"arguments\": {\"title\": \"Missing charger cable in order ORD-31277\", \"description\": \"Customer received order ORD-31277 but it did not include the charger cable. Customer is upset and wants an apology along with an exchange or replacement.\", \"severity\": \"medium\", \"order_id\": \"ORD-31277\"}}\n</tool_call>"
+  },
+  {
+   "i": 113,
+   "kind": "single call",
+   "last": "wake-up reminder tomorrow 6:15, flight day!",
+   "expected": [
+    [
+     "set_reminder",
+     {
+      "message": "Wake up - flight day!",
+      "remind_at": "2027-03-11T06:15:00"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"set_reminder\", \"arguments\": {\"message\": \"Flight day! Wake up at 6:15\", \"remind_at\": \"2027-03-11T06:15:00\"}}\n</tool_call>"
+  },
+  {
+   "i": 116,
+   "kind": "single call",
+   "last": "list users who signed up in the last 7 days",
+   "expected": [
+    [
+     "query_database",
+     {
+      "sql": "SELECT id, name, email, country, signup_date FROM users WHERE signup_date >= CURRENT_DATE - INTERVAL '7 days' ORDER BY signup_date DESC;"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"query_database\", \"arguments\": {\"sql\": \"SELECT name, email, signup_date FROM users WHERE signup_date >= CURRENT_DATE - INTERVAL '7 days';\"}}\n</tool_call>"
+  },
+  {
+   "i": 119,
+   "kind": "parallel calls",
+   "last": "Can you find me a tennis racket in the shop, and also look up Nike's stock price?",
+   "expected": [
+    [
+     "search_products",
+     {
+      "query": "tennis racket"
+     }
+    ],
+    [
+     "get_stock_price",
+     {
+      "ticker": "NKE"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"search_products\", \"arguments\": {\"query\": \"tennis racket\", \"category\": \"sports\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"get_stock_price\", \"arguments\": {\"ticker\": \"NKE\"}}\n</tool_call>"
+  },
+  {
+   "i": 121,
+   "kind": "single call (chained)",
+   "last": "{\"results\": [{\"title\": \"The Breakfast Club ending song\", \"url\": \"https://example.com/breakfast-club-ending\", \"snippet\": \"The film closes with \\\"Don't You (Forget About Me)\\\" by Simple Minds as Bender walks across the football field.\"}]}",
+   "expected": [
+    [
+     "play_music",
+     {
+      "query": "Don't You (Forget About Me) Simple Minds",
+      "type": "song"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"play_music\", \"arguments\": {\"query\": \"Don't You Forget About Me Simple Minds\", \"type\": \"song\"}}\n</tool_call>"
+  },
+  {
+   "i": 122,
+   "kind": "single call (chained)",
+   "last": "{\"name\": \"Elena Popescu\", \"email\": \"elena.popescu@example.com\", \"phone\": \"+40 721 555 902\"}",
+   "expected": [
+    [
+     "send_email",
+     {
+      "to": [
+       "elena.popescu@example.com"
+      ],
+      "subject": "Workshop slides ready for review",
+      "body": "Hi Elena,\n\nThe workshop slides are ready for your review.\n\nBest,"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"send_email\", \"arguments\": {\"to\": [\"elena.popescu@example.com\"], \"subject\": \"Workshop slides ready for review\", \"body\": \"Hi Elena,\\n\\nThe workshop slides are ready for your review. You can find them here: [link]. Please let me know if you need anything else.\\n\\nBest regards\"}}\n</tool_call>"
+  },
+  {
+   "i": 125,
+   "kind": "single call",
+   "last": "How many orders were placed last week (Monday to Sunday)?",
+   "expected": [
+    [
+     "query_database",
+     {
+      "sql": "SELECT COUNT(*) AS orders_last_week FROM orders WHERE created_at >= '2026-11-09' AND created_at < '2026-11-16';"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"query_database\", \"arguments\": {\"sql\": \"SELECT COUNT(*) AS order_count FROM orders WHERE created_at >= '2026-11-07' AND created_at < '2026-11-15';\"}}\n</tool_call>"
+  },
+  {
+   "i": 131,
+   "kind": "single call",
+   "last": "Could you play Kind of Blue by Miles Davis?",
+   "expected": [
+    [
+     "play_music",
+     {
+      "query": "Kind of Blue Miles Davis",
+      "type": "album"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"play_music\", \"arguments\": {\"query\": \"Kind of Blue\", \"type\": \"album\", \"artist\": \"Miles Davis\"}}\n</tool_call>"
+  },
+  {
+   "i": 143,
+   "kind": "single call",
+   "last": "monday at noon",
+   "expected": [
+    [
+     "set_reminder",
+     {
+      "message": "Deal with the parking ticket",
+      "remind_at": "2026-12-21T12:00:00"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"set_reminder\", \"arguments\": {\"message\": \"Remember to pay the parking ticket\", \"remind_at\": \"2026-12-19T12:00:00\"}}\n</tool_call>"
+  },
+  {
+   "i": 146,
+   "kind": "single call",
+   "last": "my fiddle leaf fig keeps dropping leaves now that the heating is on, find some tips for keeping it alive in winter",
+   "expected": [
+    [
+     "web_search",
+     {
+      "query": "fiddle leaf fig dropping leaves winter indoor heating care tips"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"web_search\", \"arguments\": {\"query\": \"fiddle leaf fig drops leaves winter heating tips\"}}\n</tool_call>"
+  },
+  {
+   "i": 148,
+   "kind": "single call",
+   "last": "ORD-27731, the lamp shade arrived a bit dented. not a big deal honestly",
+   "expected": [
+    [
+     "create_support_ticket",
+     {
+      "title": "Dented lamp shade in order ORD-27731",
+      "description": "Customer reports the lamp shade in order ORD-27731 arrived slightly dented. Customer says it is not a big deal.",
+      "severity": "low",
+      "order_id": "ORD-27731"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"create_support_ticket\", \"arguments\": {\"title\": \"Dented lamp shade received in order ORD-27731\", \"description\": \"Customer reports that the lamp shade arrived a bit dented. Not a big deal, but wants it replaced.\", \"severity\": \"low\", \"order_id\": \"ORD-27731\"}}\n</tool_call>"
+  },
+  {
+   "i": 149,
+   "kind": "no call needed",
+   "last": "Search flights from LAX to Tokyo",
+   "expected": [],
+   "got": "<tool_call>\n{\"name\": \"search_flights\", \"arguments\": {\"origin\": \"LAX\", \"destination\": \"NRT\", \"departure_date\": \"2026-12-07\"}}\n</tool_call>"
+  },
+  {
+   "i": 152,
+   "kind": "single call",
+   "last": "turn the kids room lights purple, it's their bedtime story time",
+   "expected": [
+    [
+     "control_lights",
+     {
+      "room": "kids room",
+      "action": "on",
+      "color": "purple"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"control_lights\", \"arguments\": {\"room\": \"kids room\", \"action\": \"dim\", \"color\": \"purple\"}}\n</tool_call>"
+  },
+  {
+   "i": 156,
+   "kind": "parallel calls",
+   "last": "Post 'All-hands moved to 4pm' in #general and email the same to contractors@example.com with subject 'All-hands time change'",
+   "expected": [
+    [
+     "send_slack_message",
+     {
+      "channel": "#general",
+      "message": "All-hands moved to 4pm"
+     }
+    ],
+    [
+     "send_email",
+     {
+      "to": [
+       "contractors@example.com"
+      ],
+      "subject": "All-hands time change",
+      "body": "Hi all,\n\nThe all-hands has moved to 4pm.\n\nThanks,"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"send_slack_message\", \"arguments\": {\"channel\": \"#general\", \"message\": \"All-hands moved to 4pm\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"send_email\", \"arguments\": {\"to\": [\"contractors@example.com\"], \"subject\": \"All-hands time change\", \"body\": \"All-hands has moved to 4pm today.\"}}\n</tool_call>"
+  },
+  {
+   "i": 159,
+   "kind": "single call",
+   "last": "the country, Tbilisi",
+   "expected": [
+    [
+     "get_current_time",
+     {
+      "timezone": "Asia/Tbilisi"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"get_current_time\", \"arguments\": {\"timezone\": \"Africa/Tbilisi\"}}\n</tool_call>"
+  },
+  {
+   "i": 171,
+   "kind": "single call",
+   "last": "let #backend know the staging db will be down for maintenance from 2 to 3pm",
+   "expected": [
+    [
+     "send_slack_message",
+     {
+      "channel": "#backend",
+      "message": "Heads up: the staging DB will be down for maintenance from 2 to 3pm."
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"send_slack_message\", \"arguments\": {\"channel\": \"#backend\", \"message\": \"The staging database will be down for maintenance from 2:00 to 3:00 PM today.\"}}\n</tool_call>"
+  },
+  {
+   "i": 172,
+   "kind": "single call",
+   "last": "What's the total inventory value of our electronics category? price times stock, from the db",
+   "expected": [
+    [
+     "query_database",
+     {
+      "sql": "SELECT SUM(price_usd * stock) AS inventory_value_usd FROM products WHERE category = 'electronics';"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"query_database\", \"arguments\": {\"sql\": \"SELECT SUM(price_usd * stock) AS electronics_value FROM products WHERE category = 'electronics';\"}}\n</tool_call>"
+  },
+  {
+   "i": 176,
+   "kind": "single call",
+   "last": "Wi-Fi at the Lisbon branch has been down for everyone for the last hour. Nobody there can work. Please open a ticket.",
+   "expected": [
+    [
+     "create_support_ticket",
+     {
+      "title": "Lisbon branch Wi-Fi outage affecting all staff",
+      "description": "The Wi-Fi at the Lisbon branch has been down for all users for about an hour (as of 2026-11-18 09:15). No one at the branch can work.",
+      "severity": "critical"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"create_support_ticket\", \"arguments\": {\"title\": \"Lisbon branch Wi-Fi down for the last hour\", \"description\": \"The Wi-Fi at the Lisbon branch has been down for everyone for the last hour. No staff can work there and it's causing a productivity block.\", \"severity\": \"high\"}}\n</tool_call>"
+  },
+  {
+   "i": 179,
+   "kind": "parallel calls",
+   "last": "Directions from Central Park to JFK Airport, both by car and by public transit",
+   "expected": [
+    [
+     "get_directions",
+     {
+      "origin": "Central Park, New York",
+      "destination": "JFK Airport",
+      "mode": "driving"
+     }
+    ],
+    [
+     "get_directions",
+     {
+      "origin": "Central Park, New York",
+      "destination": "JFK Airport",
+      "mode": "transit"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"get_directions\", \"arguments\": {\"origin\": \"Central Park, New York, NY\", \"destination\": \"JFK Airport, NY\", \"mode\": \"driving\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"get_directions\", \"arguments\": {\"origin\": \"Central Park, New York, NY\", \"destination\": \"JFK Airport, NY\", \"mode\": \"transit\"}}\n</tool_call>"
+  },
+  {
+   "i": 180,
+   "kind": "single call",
+   "last": "Find a French bistro in Montreal's Plateau, pricey is fine",
+   "expected": [
+    [
+     "find_restaurants",
+     {
+      "location": "Plateau-Mont-Royal, Montreal",
+      "cuisine": "French"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"find_restaurants\", \"arguments\": {\"location\": \"Montreal, QC\", \"cuisine\": \"French\", \"price_range\": \"$$$$\"}}\n</tool_call>"
+  },
+  {
+   "i": 184,
+   "kind": "single call",
+   "last": "Heading to Miami. Forecast for the next three days, in Fahrenheit?",
+   "expected": [
+    [
+     "get_weather_forecast",
+     {
+      "location": "Miami, FL, USA",
+      "days": 3,
+      "unit": "fahrenheit"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"location\": \"Miami, Florida\", \"days\": 3, \"unit\": \"fahrenheit\"}}\n</tool_call>"
+  },
+  {
+   "i": 188,
+   "kind": "parallel calls",
+   "last": "Add 'Yoga' on Tuesday and Thursday next week at 6:30pm, 75 minutes each",
+   "expected": [
+    [
+     "create_calendar_event",
+     {
+      "title": "Yoga",
+      "start_time": "2026-12-22T18:30:00",
+      "duration_minutes": 75
+     }
+    ],
+    [
+     "create_calendar_event",
+     {
+      "title": "Yoga",
+      "start_time": "2026-12-24T18:30:00",
+      "duration_minutes": 75
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"create_task\", \"arguments\": {\"title\": \"Yoga\", \"due_date\": \"2026-12-22\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"create_task\", \"arguments\": {\"title\": \"Yoga\", \"due_date\": \"2026-12-24\"}}\n</tool_call>"
+  },
+  {
+   "i": 193,
+   "kind": "single call",
+   "last": "Email bookings@example.com, subject \"Table for 6, Dec 19\", asking if they have a table for six at 8pm on December 19th.",
+   "expected": [
+    [
+     "send_email",
+     {
+      "to": [
+       "bookings@example.com"
+      ],
+      "subject": "Table for 6, Dec 19",
+      "body": "Hello,\n\nDo you have a table for six available at 8pm on December 19th?\n\nThank you,"
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"send_email\", \"arguments\": {\"to\": [\"bookings@example.com\"], \"subject\": \"Table for 6, Dec 19\", \"body\": \"Hi,\\n\\nIs there a table for six available at 8pm on December 19th? I'd like to book it.\\n\\nThanks!\"}}\n</tool_call>"
+  },
+  {
+   "i": 196,
+   "kind": "single call",
+   "last": "#team-atlas",
+   "expected": [
+    [
+     "send_slack_message",
+     {
+      "channel": "#team-atlas",
+      "message": "I'm working from home tomorrow."
+     }
+    ]
+   ],
+   "got": "<tool_call>\n{\"name\": \"send_slack_message\", \"arguments\": {\"channel\": \"#team-atlas\", \"message\": \"Working from home tomorrow.\"}}\n</tool_call>"
+  }
+ ]
+}
