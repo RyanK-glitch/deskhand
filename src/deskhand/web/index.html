@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="token" content="__TOKEN__">
+<title>Deskhand</title>
+<style>
+:root {
+  --blotter: #1e4a3c; --blotter-deep: #173b30; --on-blotter: #e6f0ea; --on-blotter-soft: #a9c6b8;
+  --paper: #ffffff; --desk: #e9eeeb; --ink: #17241f; --ink-soft: #55655e; --line: #ccd6d1;
+  --pad: #ffe98a; --pad-rule: #e6cb57; --pad-ink: #33290a; --margin: #d2564b;
+  --go: #1e6b50; --bad: #a8342a;
+  --word: #2359a8; --excel: #1b7443; --slides: #b9472b; --other: #5c6b65;
+  --slab: Rockwell, "Superclarendon", "Roboto Slab", serif;
+  --sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --blotter: #153a2f; --blotter-deep: #102d24; --paper: #22302b; --desk: #18231f; --ink: #e8efeb;
+    --ink-soft: #a0b2aa; --line: #384a43; --pad: #e8cf6b; --pad-rule: #cdb149; --go: #2f8a69; --bad: #f09a8f;
+    --word: #7fabeb; --excel: #68c290; --slides: #ef9278; --other: #a0b2aa; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100dvh; background: var(--desk); color: var(--ink); font: 15px/1.55 var(--sans);
+  display: grid; grid-template-columns: 232px minmax(0, 1fr) 264px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: 3px solid #e0a800; outline-offset: 2px; }
+h1, h2 { font-family: var(--slab); font-weight: 600; margin: 0; }
+
+/* blotter */
+.rail { background: var(--blotter); color: var(--on-blotter); display: flex; flex-direction: column; padding: 20px 12px 14px;
+  min-height: 0; }
+.rail h1 { font-size: 23px; padding: 0 10px 16px; letter-spacing: -.01em; }
+.new { background: var(--on-blotter); color: #17382d; border-radius: 4px; padding: 8px 12px; font-weight: 600; }
+.new:hover { background: #fff; }
+.chats { list-style: none; margin: 14px 0; padding: 0; overflow-y: auto; flex: 1; }
+.chats li { display: flex; border-radius: 4px; }
+.chats li:hover, .chats li.on { background: var(--blotter-deep); }
+.chats .pick { flex: 1; min-width: 0; padding: 6px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chats .drop { padding: 0 10px; opacity: 0; color: var(--on-blotter-soft); }
+.chats li:hover .drop, .chats .drop:focus-visible { opacity: 1; }
+.status { font-size: 13px; line-height: 1.45; color: var(--on-blotter-soft); padding: 0 10px; overflow-wrap: anywhere; }
+.status b { color: var(--on-blotter); font-weight: 600; display: block; }
+
+/* conversation */
+main { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+.log { overflow-y: auto; padding: 36px 28px 20px; }
+.col { max-width: 720px; margin: 0 auto; }
+.empty { padding-top: 9vh; }
+.empty h2 { font-size: 38px; line-height: 1.12; letter-spacing: -.02em; }
+.empty p { color: var(--ink-soft); max-width: 52ch; margin: 12px 0 26px; }
+.tries { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+.tries button { width: 100%; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+.tries button:hover { background: var(--paper); }
+.you { font-family: var(--slab); font-size: 18px; line-height: 1.4; margin: 34px 0 12px; white-space: pre-wrap;
+  overflow-wrap: anywhere; }
+.col > .you:first-child { margin-top: 0; }
+.say { margin: 10px 0; overflow-wrap: anywhere; }
+.say p, .say ul, .say ol, .say pre, .say table { margin: 0 0 10px; }
+.say h3 { font: 600 17px/1.35 var(--slab); margin: 16px 0 6px; }
+.say code { background: var(--paper); padding: 1px 5px; border-radius: 3px; font-size: 13px; }
+.say table { border-collapse: collapse; display: block; overflow-x: auto; font-variant-numeric: tabular-nums; }
+.say th, .say td { border-bottom: 1px solid var(--line); padding: 5px 16px 5px 0; text-align: left; }
+.say a { color: var(--word); }
+
+.step { margin: 6px 0; }
+.step summary { list-style: none; cursor: pointer; display: flex; gap: 9px; align-items: baseline; color: var(--ink-soft);
+  width: fit-content; max-width: 100%; }
+.step summary::-webkit-details-marker { display: none; }
+.step summary:hover { color: var(--ink); }
+.mark { flex: none; width: 14px; text-align: center; color: var(--go); font-weight: 700; }
+.step.busy .mark { width: 9px; height: 9px; margin: 0 3px 0 2px; border: 2px solid var(--go); border-right-color: transparent;
+  border-radius: 50%; animation: spin .8s linear infinite; }
+.step.bad .mark, .step.bad .label { color: var(--bad); }
+.label { overflow-wrap: anywhere; }
+.step pre { background: var(--paper); border-radius: 4px; padding: 12px 14px; margin: 8px 0 12px 23px; font-size: 12.5px;
+  line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 280px; overflow-y: auto; }
+@keyframes spin { to { transform: rotate(1turn); } }
+
+.made { display: flex; align-items: center; gap: 12px; background: var(--paper); padding: 12px 16px; margin: 10px 0 14px;
+  border-radius: 3px; width: fit-content; max-width: 100%; box-shadow: 0 1px 0 var(--line), 0 5px 12px -7px rgb(10 40 30 / .4); }
+.made:hover b { text-decoration: underline; }
+.made span { color: var(--ink-soft); font-size: 13px; display: block; }
+.sheet { flex: none; width: 28px; height: 35px; border-radius: 2px; background: var(--tone); color: var(--paper); display: grid;
+  place-items: center; font: 600 15px var(--slab); clip-path: polygon(0 0, 70% 0, 100% 24%, 100% 100%, 0 100%); }
+
+/* the sign-off slip: a sheet from a yellow legal pad */
+.slip { --row: 26px; background: var(--pad); color: var(--pad-ink); margin: 16px 0 20px; padding: 18px 22px 20px 62px;
+  position: relative; max-width: 600px; border-radius: 2px; box-shadow: 0 12px 24px -14px rgb(40 30 0 / .55); }
+.slip::before { content: ""; position: absolute; inset: 0 auto 0 44px; width: 4px; border: solid var(--margin); border-width: 0 1px; }
+.slip h2 { font-size: 21px; line-height: var(--row); }
+.slip .why { margin: 4px 0 12px; font-size: 14px; }
+.slip .what { line-height: var(--row); white-space: pre-wrap; overflow-wrap: anywhere; max-height: calc(var(--row) * 12);
+  overflow-y: auto; background: repeating-linear-gradient(transparent 0 25px, var(--pad-rule) 25px 26px) local; }
+.slip .act { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.slip .act button { padding: 8px 18px; border-radius: 4px; font-weight: 600; border: 2px solid var(--pad-ink); }
+.slip .yes { background: var(--pad-ink); color: var(--pad); }
+.slip .no:hover { background: rgb(0 0 0 / .08); }
+.slip :focus-visible { outline-color: var(--margin); }
+
+/* composer */
+.composer { padding: 0 28px 22px; }
+.box { max-width: 720px; margin: 0 auto; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; display: flex;
+  align-items: flex-end; gap: 6px; padding: 8px; }
+.box:focus-within { border-color: var(--go); box-shadow: 0 0 0 1px var(--go); }
+.box textarea { flex: 1; min-width: 0; border: 0; background: none; color: inherit; font: inherit; resize: none; padding: 7px 8px;
+  max-height: 200px; outline: 0; }
+.box textarea::placeholder { color: var(--ink-soft); opacity: 1; }
+.box button { padding: 7px 14px; border-radius: 4px; font-weight: 600; flex: none; }
+.attach { color: var(--ink-soft); }
+.attach:hover { background: var(--desk); }
+.send { background: var(--go); color: #fff; }
+.send:disabled { opacity: .45; cursor: default; }
+.note { max-width: 720px; margin: 0 auto 8px; color: var(--bad); }
+
+/* the desk */
+.desk { border-left: 1px solid var(--line); padding: 22px 16px; overflow-y: auto; min-height: 0; }
+.desk h2 { font-size: 16px; margin: 0 0 10px; padding: 0 6px; }
+.desk ul { list-style: none; padding: 0; margin: 0 0 26px; }
+.desk li button { display: flex; gap: 10px; align-items: center; padding: 6px; width: 100%; border-radius: 4px; }
+.desk li button:hover { background: var(--paper); }
+.desk li span:last-child { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; line-height: 1.3; font-size: 14px; overflow-wrap: anywhere; }
+.desk .sheet { width: 21px; height: 26px; font-size: 11px; }
+.quiet { color: var(--ink-soft); font-size: 14px; padding: 0 6px; margin: 0 0 26px; }
+.sets { font-size: 14px; padding: 0 6px; }
+.sets summary { cursor: pointer; padding: 3px 0; }
+.sets p { margin: 2px 0 8px 14px; color: var(--ink-soft); font-size: 13px; line-height: 1.45; }
+body.dragging main { outline: 3px dashed var(--go); outline-offset: -10px; }
+
+@media (max-width: 1040px) { body { grid-template-columns: 210px minmax(0, 1fr); } .desk { display: none; } }
+@media (max-width: 680px) {
+  body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .rail { flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 16px; }
+  .rail h1 { padding: 0; font-size: 20px; } .chats, .status { display: none; }
+  .log { padding: 22px 16px; } .composer { padding: 0 16px 16px; } .empty { padding-top: 2vh; } .empty h2 { font-size: 30px; }
+  .slip { padding-left: 46px; padding-right: 16px; } .slip::before { left: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { .step.busy .mark { animation-duration: 3s; } }
+</style>
+</head>
+<body>
+<nav class="rail" aria-label="Chats">
+  <h1>Deskhand</h1>
+  <button class="new" id="new">New chat</button>
+  <ul class="chats" id="chats"></ul>
+  <div class="status" id="status" role="status"></div>
+</nav>
+<main>
+  <div class="log" id="log"><div class="col" id="col"></div></div>
+  <form class="composer" id="form">
+    <div class="note" id="note" role="alert" hidden></div>
+    <div class="box">
+      <textarea id="text" rows="1" aria-label="Your request" placeholder="Describe a job, or drop a file here"></textarea>
+      <button type="button" class="attach" id="attach">Add file</button>
+      <button class="send" id="send">Start</button>
+      <input type="file" id="file" hidden multiple accept=".docx,.xlsx,.pptx,.pdf,.txt,.md,.csv">
+    </div>
+  </form>
+</main>
+<aside class="desk" aria-label="Files and tools">
+  <h2>On your desk</h2>
+  <ul id="files"></ul>
+  <p class="quiet" id="nofiles">Files that Deskhand makes or you add appear here.</p>
+  <h2>What it can use</h2>
+  <div class="sets" id="sets"></div>
+</aside>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const TOKEN = document.querySelector('meta[name=token]').content;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+let sid = null, run = null, ready = false;
+
+async function api(path, opts = {}) {
+  const headers = { "X-Deskhand-Token": TOKEN, ...(typeof opts.body === "string" ? { "Content-Type": "application/json" } : {}) };
+  const r = await fetch("/api" + path, { ...opts, headers });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "Deskhand did not answer. Quit and reopen it.");
+  return r;
+}
+const get = async path => (await api(path)).json();
+function note(msg) { $("note").textContent = msg || ""; $("note").hidden = !msg; }
+
+/* ---------- words for each step ---------- */
+const base = p => String(p || "").split("/").pop();
+const STEPS = { // [while running, when finished]
+  calculate: a => ["Calculating", `Calculated ${a.expression || ""}`],
+  create_word_document: a => ["Writing the Word document", `Wrote ${a.title || "a document"}`],
+  create_spreadsheet: a => ["Building the spreadsheet", `Built ${a.title || "a spreadsheet"}`],
+  create_presentation: a => ["Making the slides", `Made ${a.title || "a presentation"}`],
+  update_spreadsheet: a => ["Updating the spreadsheet", `Updated ${base(a.path)}`],
+  read_document: a => ["Reading the file", `Read ${base(a.path)}`],
+  query_spreadsheet: a => ["Checking the numbers", a.sql ? `Checked the numbers in ${base(a.path)}` : `Looked at ${base(a.path)}`],
+  search_files: a => ["Looking for files", `Looked for files about “${a.query || ""}”`],
+  open_file: a => ["Opening the file", `Opened ${base(a.path)}`],
+  web_search: a => ["Searching the web", `Searched the web for “${a.query || ""}”`],
+  fetch_webpage: a => { let h = a.url; try { h = new URL(a.url).hostname; } catch {} return ["Reading the page", `Read ${h || "a page"}`]; },
+  send_email: () => ["Writing the email", "Sent the email"],
+  set_reminder: () => ["Setting the reminder", "Set the reminder"],
+  create_calendar_event: () => ["Adding to your calendar", "Added to your calendar"],
+  list_calendar_events: () => ["Checking your calendar", "Checked your calendar"],
+  get_excel_selection: () => ["Reading your Excel selection", "Read your Excel selection"],
+  get_open_word_document: () => ["Reading your open document", "Read your open document"],
+};
+const plain = n => n.replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+const words = (tool, args) => (STEPS[tool] || (() => [plain(tool), plain(tool)]))(args || {});
+const SLIPS = {
+  send_email: ["Send this email?", "Send email", "Don’t send"],
+  create_calendar_event: ["Add this to your calendar?", "Add event", "Don’t add"],
+  update_spreadsheet: ["Change this spreadsheet?", "Change it", "Leave as is"],
+  forget: ["Delete this memory?", "Delete it", "Keep it"],
+  web_search: ["Search the web for this?", "Search", "Don’t search"],
+  fetch_webpage: ["Open this web page?", "Open page", "Don’t open"],
+  remember: ["Remember this?", "Remember it", "Don’t remember"],
+};
+const KIND = { docx: ["W", "--word", "Word document"], xlsx: ["X", "--excel", "Excel workbook"], csv: ["X", "--excel", "Spreadsheet"],
+  pptx: ["P", "--slides", "PowerPoint deck"] };
+function sheet(name) {
+  const [letter, tone] = KIND[name.split(".").pop().toLowerCase()] || ["T", "--other"];
+  const s = el("span", "sheet", letter); s.style.setProperty("--tone", `var(${tone})`); s.setAttribute("aria-hidden", "true"); return s;
+}
+const openFile = name => api(`/files/${encodeURIComponent(name)}/open`, { method: "POST" }).catch(e => note(e.message));
+
+/* ---------- Markdown, built as DOM nodes so nothing in a reply can run as HTML ---------- */
+function inline(parent, text) {
+  const re = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>)]+)/g;
+  let at = 0, m;
+  while ((m = re.exec(text))) {
+    parent.append(text.slice(at, m.index)); at = re.lastIndex;
+    if (m[1]) parent.append(el("strong", "", m[1]));
+    else if (m[2]) parent.append(el("code", "", m[2]));
+    else { const a = el("a", "", m[3] || m[5]); a.href = m[4] || m[5]; a.target = "_blank"; a.rel = "noreferrer noopener"; parent.append(a); }
+  }
+  parent.append(text.slice(at));
+}
+function markdown(box, src) {
+  box.replaceChildren();
+  let list = null, table = null, para = null;
+  for (const raw of src.split("\n")) {
+    const line = raw.trim(); let m;
+    if (!/^\|/.test(line)) table = null;
+    if ((m = line.match(/^([-*•]|\d+[.)])\s+(.*)/))) {
+      const tag = /\d/.test(m[1]) ? "OL" : "UL";
+      if (!list || list.tagName !== tag) box.append(list = el(tag));
+      const li = el("li"); inline(li, m[2]); list.append(li); para = null; continue;
+    }
+    if (line) list = null;
+    if (!line) { para = null; continue; }
+    if ((m = line.match(/^#{1,4}\s+(.*)/))) { const h = el("h3"); inline(h, m[1]); box.append(h); para = null; continue; }
+    if (/^\|/.test(line)) {
+      const cells = line.replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+      if (cells.every(c => /^:?-{2,}:?$/.test(c))) continue;
+      const head = !table; if (head) box.append(table = el("table"));
+      const tr = el("tr"); for (const c of cells) { const td = el(head ? "th" : "td"); inline(td, c); tr.append(td); }
+      table.append(tr); para = null; continue;
+    }
+    if (para) para.append(el("br")); else box.append(para = el("p"));
+    inline(para, line);
+  }
+}
+
+/* ---------- conversation ---------- */
+const col = $("col"), log = $("log");
+const nearEnd = () => log.scrollHeight - log.scrollTop - log.clientHeight < 140;
+function add(node) { const stick = nearEnd(); col.append(node); if (stick) log.scrollTop = log.scrollHeight; return node; }
+function follow(fn) { const stick = nearEnd(); fn(); if (stick) log.scrollTop = log.scrollHeight; }
+
+function addStep(tool, args, busy) {
+  const d = el("details", "step" + (busy ? " busy" : "")), s = el("summary"), pre = el("pre");
+  s.append(el("span", "mark", busy ? "" : "✓"), el("span", "label", words(tool, args)[busy ? 0 : 1]));
+  d.append(s, pre); d.tool = tool; d.args = args; return add(d);
+}
+function endStep(d, ok, result) {
+  follow(() => {
+    d.classList.remove("busy"); d.classList.toggle("bad", !ok);
+    d.querySelector(".mark").textContent = ok ? "✓" : "✕";
+    const short = String(result.error || "").split(/[.;\n]/)[0];
+    d.querySelector(".label").textContent = ok ? words(d.tool, d.args)[1]
+      : /^the user declined/.test(short) ? "You said no" : `${words(d.tool, d.args)[0]} failed: ${short}`;
+    d.querySelector("pre").textContent = `Asked for\n${JSON.stringify(d.args, null, 1)}\n\nGot back\n${JSON.stringify(result, null, 1)}`;
+  });
+  if (ok && result.path && /^(create_(word|spread|pres)|update_spread)/.test(d.tool)) {
+    const name = base(result.path), b = el("button", "made"), t = el("div");
+    t.append(el("b", "", name), el("span", "", `${(KIND[name.split(".").pop()] || [, , "File"])[2]}. Click to open.`));
+    b.append(sheet(name), t); b.onclick = () => openFile(name); add(b);
+  }
+}
+function slip(e) {
+  const [q, yes, no] = SLIPS[e.tool] || [`Allow “${plain(e.tool)}”?`, "Allow", "Don’t allow"];
+  const s = el("section", "slip"), h = el("h2", "", q), act = el("div", "act"), y = el("button", "yes", yes), n = el("button", "no", no);
+  s.setAttribute("aria-label", q); h.tabIndex = -1;
+  const answer = allow => async () => {
+    y.disabled = n.disabled = true;
+    try { await api("/approve", { method: "POST", body: JSON.stringify({ run_id: run.id, call_id: e.id, allow }) }); s.remove(); $("text").focus(); }
+    catch (err) { note(err.message); y.disabled = n.disabled = false; }
+  };
+  y.onclick = answer(true); n.onclick = answer(false);
+  act.append(y, n); s.append(h, el("p", "why", e.reason), el("div", "what", e.preview), act);
+  add(s); s.scrollIntoView({ block: "nearest" });
+  h.focus(); // the heading, not the button, so a stray Enter cannot approve anything
+  return s;
+}
+
+const TRIES = [
+  "Make an Excel budget for a 3-day team trip to Lisbon, with totals and a bar chart",
+  "Write a one-page project proposal in Word for a campus recycling app",
+  "Make a 5-slide PowerPoint about how fine-tuning a language model works",
+  "What’s the weather in Tokyo this week, and should I pack a raincoat?",
+];
+function empty() {
+  const d = el("div", "empty"), ul = el("ul", "tries");
+  d.append(el("h2", "", "What needs doing?"), el("p", "", "Deskhand writes real Word, Excel and PowerPoint files, reads your documents and handles small errands. The model runs on this Mac. Emails, calendar events and edits to existing files wait for your sign-off."));
+  for (const t of TRIES) { const li = el("li"), b = el("button", "", t); b.onclick = () => { $("text").value = t; grow(); $("text").focus(); }; li.append(b); ul.append(li); }
+  d.append(ul); col.replaceChildren(d);
+}
+
+async function send(text) {
+  note(""); if (!sid) col.replaceChildren();
+  add(el("div", "you", text)); log.scrollTop = log.scrollHeight;
+  $("text").value = ""; grow();
+  run = { id: null }; buttons();
+  let say = null, said = "", draft = null, card = null; const steps = {};
+  const wait = addStep("", {}, true); wait.querySelector(".label").textContent = "Thinking";
+  const clear = () => { wait.remove(); };
+  try {
+    const r = await api("/chat", { method: "POST", body: JSON.stringify({ text, session_id: sid }) });
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader(); let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += value; const parts = buf.split("\n\n"); buf = parts.pop();
+      for (const part of parts) {
+        if (!part.startsWith("data: ")) continue;
+        const e = JSON.parse(part.slice(6));
+        if (e.type === "run") run.id = e.id;
+        else if (e.type === "session") sid = e.id;
+        else if (e.type === "text") { clear(); if (!say) { say = add(el("div", "say")); said = ""; } said += e.text; follow(() => markdown(say, said)); }
+        else if (e.type === "drafting") { clear(); draft ??= addStep(e.tool, {}, true); if (e.tool) { draft.tool = e.tool; draft.querySelector(".label").textContent = `${words(e.tool)[0]}, ${e.chars.toLocaleString()} characters so far`; } }
+        else if (e.type === "call") { clear(); say = null; if (draft) { draft.remove(); draft = null; } steps[e.id] = addStep(e.tool, e.args, true); }
+        else if (e.type === "approval") { steps[e.id].querySelector(".label").textContent = "Waiting for your sign-off"; card = slip(e); }
+        else if (e.type === "approval_result") { card?.remove(); steps[e.id].querySelector(".label").textContent = words(e.tool || steps[e.id].tool, steps[e.id].args)[0]; }
+        else if (e.type === "result") { endStep(steps[e.id], e.ok, e.result); if (Object.values(steps).every(s => !s.classList.contains("busy"))) col.append(wait); files(); }
+        else if (e.type === "stopped") add(el("div", "say", "Stopped."));
+        else if (e.type === "error") note(e.message);
+      }
+    }
+  } catch (err) { note(err.message || "The connection dropped. Try again."); }
+  clear(); draft?.remove(); card?.remove(); run = null; buttons(); chats(); files();
+}
+
+async function load(id) {
+  const msgs = await get(`/sessions/${id}`); sid = id; col.replaceChildren(); note(""); const open = [];
+  for (const m of msgs) {
+    if (m.role === "user") add(el("div", "you", m.content));
+    else if (m.role === "tool") { const d = open.shift(); if (d) { let r; try { r = JSON.parse(m.content); } catch { r = { text: m.content }; } endStep(d, !r.error, r); } }
+    else { if (m.content) markdown(add(el("div", "say")), m.content); for (const c of m.tool_calls || []) open.push(addStep(c.function.name, c.function.arguments, true)); }
+  }
+  for (const d of open) endStep(d, false, { error: "stopped" });
+  log.scrollTop = log.scrollHeight; chats();
+}
+
+/* ---------- side panels ---------- */
+async function chats() {
+  const ul = $("chats"); ul.replaceChildren();
+  for (const s of await get("/sessions")) {
+    const li = el("li", s.id === sid ? "on" : ""), p = el("button", "pick", s.title), x = el("button", "drop", "✕");
+    if (s.id === sid) p.setAttribute("aria-current", "true");
+    p.onclick = () => run || load(s.id).catch(e => note(e.message)); x.setAttribute("aria-label", `Delete chat: ${s.title}`);
+    x.onclick = async () => { if (run || !confirm(`Delete “${s.title}”?`)) return; await api(`/sessions/${s.id}`, { method: "DELETE" }); if (s.id === sid) fresh(); chats(); };
+    li.append(p, x); ul.append(li);
+  }
+}
+async function files() {
+  const ul = $("files"), list = await get("/files"); ul.replaceChildren(); $("nofiles").hidden = list.length > 0;
+  for (const f of list) { const li = el("li"), b = el("button"); b.append(sheet(f.name), el("span", "", f.name)); b.title = `Open ${f.name}`; b.onclick = () => openFile(f.name); li.append(b); ul.append(li); }
+}
+const SETS = { core: "Numbers and time", documents: "Reading documents", files: "Files", office: "Word, Excel, PowerPoint", web: "Web and weather", mail: "Email", calendar: "Calendar and reminders", tasks: "To-do list", memory: "Memory" };
+async function status() {
+  try {
+    const s = await get("/status"), box = $("status"); ready = s.ready && !s.error; box.replaceChildren();
+    box.append(el("b", "", s.error ? "The model did not load" : s.ready ? "Ready" : "Loading the model"), s.error || s.model);
+    if (!$("sets").children.length) for (const [name, tools] of Object.entries(s.toolsets)) {
+      const d = el("details"); d.append(el("summary", "", SETS[name] || name));
+      for (const t of tools) d.append(el("p", "", t.description + (t.effect === "act" ? " Asks you first." : ""))); $("sets").append(d);
+    }
+    buttons(); if (!s.ready) setTimeout(status, 1000);
+  } catch (e) { note(e.message); }
+}
+
+/* ---------- input ---------- */
+const box = $("text");
+function grow() { box.style.height = "auto"; box.style.height = box.scrollHeight + "px"; buttons(); }
+function buttons() { const b = $("send"); b.textContent = run ? "Stop" : "Start"; b.disabled = !run && (!ready || !box.value.trim()); }
+function fresh() { sid = null; note(""); empty(); chats(); box.focus(); }
+box.oninput = grow;
+box.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!run) $("form").requestSubmit(); } };
+$("form").onsubmit = e => {
+  e.preventDefault();
+  if (run) { if (run.id) api(`/stop/${run.id}`, { method: "POST" }).catch(() => {}); return; }
+  const t = box.value.trim(); if (t && ready) send(t);
+};
+$("new").onclick = () => run ? note("Stop the current job before starting a new chat.") : fresh();
+async function upload(list) {
+  for (const f of list) try {
+    const r = await (await api(`/files/${encodeURIComponent(f.name)}`, { method: "PUT", body: f })).json();
+    box.value = (box.value.trim() + ` ${r.name} `).trimStart(); grow(); note("");
+  } catch (e) { note(`${f.name}: ${e.message}`); }
+  files(); box.focus();
+}
+$("attach").onclick = () => $("file").click();
+$("file").onchange = e => { upload([...e.target.files]); e.target.value = ""; };
+let depth = 0;
+addEventListener("dragenter", e => { e.preventDefault(); depth++; document.body.classList.add("dragging"); });
+addEventListener("dragleave", () => { if (!--depth) document.body.classList.remove("dragging"); });
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); depth = 0; document.body.classList.remove("dragging"); upload([...e.dataTransfer.files]); });
+
+empty(); status(); chats(); files(); box.focus();
+</script>
+</body>
+</html>
