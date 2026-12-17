@@ -11,7 +11,8 @@ from deskhand.registry import REGISTRY, ToolError
 from deskhand.tools import mac, mail, web
 
 
-@pytest.mark.parametrize("expr,want", [("2450 * 0.18", 441), ("2^10", 1024), ("sqrt(144) + 1", 13), ("max(3, 9)", 9)])
+@pytest.mark.parametrize("expr,want", [("2450 * 0.18", 441), ("2^10", 1024), ("sqrt(144) + 1", 13), ("max(3, 9)", 9),
+                                       ("17.5% of 2,340", 409.5), ("200 + 10%", 200.1), ("17 % 5", 2), ("max(1,200)", 200)])
 def test_calculate(call, expr, want):
     assert call("calculate", expression=expr)["result"] == want
 
@@ -89,6 +90,12 @@ def test_update_keeps_total_at_bottom(call, ws):
     assert [c.value for c in sheet["A"]] == ["Item", "A", "B", "C", "Total"]
     assert sheet["B5"].value == "=SUM(B2:B4)" and sheet["B2"].value == 10
     assert load_workbook(ws / ".backups" / "Spend.xlsx").active["B2"].value == 1
+
+
+def test_update_points_to_the_right_cell(call):
+    call("create_spreadsheet", title="S", headers=["Item", "Cost"], rows=[["Team lunch", 88]])
+    with pytest.raises(ToolError, match=r"B2 \(Cost\) = 88"):
+        call("update_spreadsheet", path="S.xlsx", set_cells={"team lunch": 95}, sheet="Wrong")
 
 
 def test_presentation(call):

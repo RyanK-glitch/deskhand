@@ -270,6 +270,15 @@ def create_spreadsheet(
     return {"status": "created", "path": str(path), "rows": len(rows), "columns": headers, "chart": chart}
 
 
+def _locate(ws, text: str) -> str:
+    """Tell the model where a label is, so it can retry with the right cell."""
+    for row in ws.iter_rows(max_row=5000):
+        if any(text.strip().lower() in str(c.value or "").lower() for c in row):
+            cells = [f"{c.coordinate} ({ws.cell(1, c.column).value}) = {c.value}" for c in row if c.value is not None]
+            return "That row is: " + ", ".join(cells[:12])
+    return "Use references like 'B2'."
+
+
 def _preview_update(args: dict, ctx: Context) -> str:
     path = find_file(args.get("path", ""), {".xlsx"}, writable=True)
     lines = [f"Change {path.name} (a backup copy is kept)"]
@@ -291,12 +300,14 @@ def update_spreadsheet(
     if not append_rows and not set_cells:
         raise ToolError("give append_rows or set_cells")
     wb = load_workbook(target)
+    if len(wb.sheetnames) == 1:
+        sheet = None  # only one choice, so a wrong name does no harm
     if sheet and sheet not in wb.sheetnames:
         raise ToolError(f"no sheet '{sheet}', sheets are {wb.sheetnames}")
     ws = wb[sheet] if sheet else wb.active
     for ref, value in (set_cells or {}).items():
         if not re.fullmatch(r"[A-Za-z]{1,3}[1-9]\d{0,6}", ref):
-            raise ToolError(f"bad cell reference '{ref}'")
+            raise ToolError(f"'{ref}' is not a cell reference. {_locate(ws, ref)}")
         ws[ref.upper()] = clean_cell(value)
     for row in append_rows or []:
         last = ws.max_row

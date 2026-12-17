@@ -3,6 +3,7 @@
 import ast
 import math
 import operator
+import re
 from datetime import datetime
 from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -40,12 +41,21 @@ def _eval(node):
     raise ValueError("only numbers, + - * / ** % and basic functions are supported")
 
 
+def _plain(expression: str) -> str:
+    """Accept the ways people and models write sums: '15% of 2,340', '20%', '2^3'."""
+    text = expression.replace("^", "**").replace("×", "*").replace("÷", "/").replace("−", "-")
+    if not re.search(r"[A-Za-z]\w*\s*\(", text):  # in max(1,200) the comma separates two numbers
+        text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
+    text = re.sub(r"(\d+(?:\.\d+)?)\s*%\s*of\b", r"(\1/100)*", text, flags=re.I)
+    return re.sub(r"(\d+(?:\.\d+)?)\s*%(?!\s*[\w(.])", r"(\1/100)", text)
+
+
 @tool(keywords="math percent percentage % tip sum multiply divide plus minus total average how much square root")
 def calculate(expression: Annotated[str, Field(description="Expression, e.g. '(1250 * 0.07) / 12'",
                                                max_length=500)]):
     """Evaluate a math expression exactly."""
     try:
-        result = _eval(ast.parse(expression.replace("^", "**"), mode="eval"))
+        result = _eval(ast.parse(_plain(expression).strip(), mode="eval"))
     except (ValueError, SyntaxError, ZeroDivisionError, OverflowError, TypeError) as e:
         raise ToolError(f"cannot evaluate: {e}") from None
     return {"expression": expression, "result": round(result, 10) if isinstance(result, float) else result}
